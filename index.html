@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BelajarPas - Kuis Gaya Belajar</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f0f4f8; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 500px; width: 100%; text-align: center; }
+        h1 { color: #2c3e50; margin-bottom: 10px; }
+        p { color: #555; margin-bottom: 20px; }
+        input[type="text"], input[type="email"] { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+        button { background-color: #3498db; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 10px; transition: 0.3s; }
+        button:hover { background-color: #2980b9; }
+        .hidden { display: none !important; }
+        .question { text-align: left; margin-bottom: 20px; font-weight: 600; }
+        .options label { display: block; text-align: left; background: #f8f9fa; padding: 10px; margin: 5px 0; border-radius: 5px; cursor: pointer; border: 1px solid #ddd; }
+        .options label:hover { background: #e2e8f0; }
+        input[type="radio"] { margin-right: 10px; }
+        .result-title { font-size: 24px; color: #e74c3c; font-weight: bold; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="start-screen">
+    <h1>BelajarPas</h1>
+    <p>Temukan gaya belajarmu dan raih nilai terbaik! Isi data dirimu dulu ya.</p>
+    <input type="text" id="name" placeholder="Nama Lengkap" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <button onclick="startQuiz()">Mulai Kuis</button>
+</div>
+
+<div class="container hidden" id="quiz-screen">
+    <h2>Kuis Gaya Belajar</h2>
+    <form id="quizForm"></form>
+    <button onclick="calculateResult()">Lihat Hasil</button>
+</div>
+
+<div class="container hidden" id="result-screen">
+    <h2>Halo, <span id="user-name"></span>!</h2>
+    <p>Gaya belajar kamu adalah:</p>
+    <div class="result-title" id="result-type"></div>
+    <p id="result-tips" style="background: #e8f8f5; padding: 15px; border-radius: 8px; text-align: left;"></p>
+    <button onclick="location.reload()">Ulangi Kuis</button>
+</div>
+
+<script>
+    const questions = [
+        { q: "Saat belajar hal baru, saya lebih suka...", a: { text: "Melihat gambar, diagram, atau video", type: "Visual" }, b: { text: "Mendengarkan penjelasan guru/audio", type: "Auditori" }, c: { text: "Mencoba langsung dan mempraktikkannya", type: "Kinestetik" } },
+        { q: "Saat mengingat sesuatu, saya biasanya...", a: { text: "Membayangkan bentuk atau warnanya", type: "Visual" }, b: { text: "Mengingat apa yang pernah dibicarakan", type: "Auditori" }, c: { text: "Mengingat gerakan atau apa yang saya lakukan", type: "Kinestetik" } },
+        { q: "Saya lebih mudah memahami pelajaran jika...", a: { text: "Membaca buku dan mencatat dengan rapi", type: "Visual" }, b: { text: "Mendengarkan penjelasan lisan", type: "Auditori" }, c: { text: "Belajar sambil bergerak atau jalan-jalan", type: "Kinestetik" } },
+        { q: "Ketika bosan belajar, saya cenderung...", a: { text: "Melihat-lihat sekeliling atau menggambar", type: "Visual" }, b: { text: "Menyanyi atau mengobrol dengan teman", type: "Auditori" }, c: { text: "Berdiri, berjalan, atau memainkan pulpen", type: "Kinestetik" } },
+        { q: "Dalam mengerjakan tugas kelompok, saya lebih suka...", a: { text: "Membuat desain presentasi atau mind map", type: "Visual" }, b: { text: "Menjelaskan ide secara lisan / presentasi", type: "Auditori" }, c: { text: "Menyusun alat peraga atau langsung turun ke lapangan", type: "Kinestetik" } },
+        { q: "Cara saya menghafal paling efektif adalah...", a: { text: "Menulis dan membaca berulang-ulang", type: "Visual" }, b: { text: "Membaca dengan suara keras atau merekam suara", type: "Auditori" }, c: { text: "Berjalan mondar-mandir sambil menghafal", type: "Kinestetik" } },
+        { q: "Saat diberi instruksi baru, saya lebih nyaman jika...", a: { text: "Diberi buku panduan atau diagram", type: "Visual" }, b: { text: "Dijelaskan secara lisan langkah demi langkah", type: "Auditori" }, c: { text: "Langsung mencoba alatnya dan belajar dari kesalahan", type: "Kinestetik" } },
+        { q: "Saya merasa paling fokus saat...", a: { text: "Ruangan rapi dan pencahayaan cukup", type: "Visual" }, b: { text: "Suasana sunyi atau ada alunan musik", type: "Auditori" }, c: { text: "Bisa bergerak bebas atau belajar di luar ruangan", type: "Kinestetik" } }
+    ];
+
+    function startQuiz() {
+        const name = document.getElementById("name").value;
+        const email = document.getElementById("email").value;
+        
+        if(!name || !email) {
+            alert("Mohon isi Nama dan Email Anda terlebih dahulu!");
+            return;
+        }
+
+        // Simpan nama untuk halaman hasil
+        document.getElementById("user-name").innerText = name;
+
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+
+        const form = document.getElementById("quizForm");
+        form.innerHTML = ""; 
+
+        questions.forEach((item, index) => {
+            const div = document.createElement("div");
+            div.classList.add("question");
+            div.innerHTML = `<p>${index + 1}. ${item.q}</p>
+                <div class="options">
+                    <label><input type="radio" name="q${index}" value="Visual" required> ${item.a.text}</label>
+                    <label><input type="radio" name="q${index}" value="Auditori"> ${item.b.text}</label>
+                    <label><input type="radio" name="q${index}" value="Kinestetik"> ${item.c.text}</label>
+                </div>`;
+            form.appendChild(div);
+        });
+    }
+
+    function calculateResult() {
+        const form = document.getElementById("quizForm");
+        
+        // Cek apakah semua pertanyaan sudah dijawab
+        for (let i = 0; i < questions.length; i++) {
+            if (!form.querySelector(`input[name="q${i}"]:checked`)) {
+                alert(`Pertanyaan nomor ${i + 1} belum dijawab!`);
+                return;
+            }
+        }
+
+        const formData = new FormData(form);
+        let scores = { Visual: 0, Auditori: 0, Kinestetik: 0 };
+
+        for (let value of formData.values()) {
+            scores[value]++;
+        }
+
+        let maxType = "";
+        let maxScore = -1;
+        for (const type in scores) {
+            if (scores[type] > maxScore) {
+                maxScore = scores[type];
+                maxType = type;
+            }
+        }
+
+        showResult(maxType);
+    }
+
+    function showResult(type) {
+        document.getElementById("quiz-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.remove("hidden");
+
+        document.getElementById("result-type").innerText = type;
+        
+        let tips = "";
+        if (type === "Visual") {
+            tips = "Tips: Gunakan peta konsep (mind map), tandai teks penting dengan warna-warni, dan tonton video pembelajaran. Hindari belajar di tempat yang berantakan.";
+        } else if (type === "Auditori") {
+            tips = "Tips: Rekam penjelasan guru lalu dengarkan ulang, bacalah materi dengan suara keras, atau diskusikan materi dengan teman. Belajar sambil mendengarkan musik instrumental bisa membantu.";
+        } else {
+            tips = "Tips: Belajar sambil berjalan-jalan, gunakan benda fisik (seperti flashcard) untuk menghafal, atau praktikkan langsung materi yang dipelajari. Jangan memaksakan diri duduk terlalu lama.";
+        }
+        
+        document.getElementById("result-tips").innerText = tips;
+    }
+</script>
+</body>
+</html>
